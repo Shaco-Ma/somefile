@@ -8,7 +8,7 @@
 #define   TAG       "threadUtil"
 
 //  初始化线程条件变量,pCheckCondition 表示条件函数，
-int ThreadUtil_initCondition(ThreadUtilCondition_t * pCondition , uint8_t  (*pCheckCondition)())
+int ThreadUtil_initCondition(ThreadUtilCondition_t * pCondition , uint8_t  (*pCheckCondition)(void *arg), void *arg)
 {
 	pthread_condattr_t cattr;
 	pthread_condattr_init(&cattr);
@@ -18,18 +18,19 @@ int ThreadUtil_initCondition(ThreadUtilCondition_t * pCondition , uint8_t  (*pCh
 
 	if(ret != 0)
 	{
-		LOGW(TAG ,"pthread_cond_init failed:%d\n",ret);
+		printf("pthread_cond_init failed:%d\n",ret);
 		return ret;
 	}
 	ret = pthread_mutex_init(&(pCondition->lock) , NULL);
 	if(ret != 0)
 	{
-		LOGW(TAG ,"pthread_mutex_init failed:%d\n",ret);
+		printf("pthread_mutex_init failed:%d\n",ret);
 		return ret;
 	}
 
 	pCondition->conditionVal = 0;
 	pCondition->pCheckCondition = pCheckCondition;
+	pCondition->arg = arg;
 
 	return ret;
 }
@@ -84,8 +85,7 @@ void ThreadUtil_endCheckCondition(ThreadUtilCondition_t * pCondition)
 	pthread_mutex_lock(&pCondition->lock);
 
 	//如果条件满足，广播一下
-	uint8_t condition = pCondition->pCheckCondition();
-	//LOGV(TAG, "condition=%u\n",condition);
+	uint8_t condition = pCondition->pCheckCondition(pCondition->arg);
 
 	pCondition->conditionVal = condition;
 
